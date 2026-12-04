@@ -1,9 +1,3 @@
-"""
-main.py
--------
-Entry point for the interactive TMM resolution sweep UI.
-"""
-
 from pathlib import Path
 import tkinter as tk
 from typing import List
