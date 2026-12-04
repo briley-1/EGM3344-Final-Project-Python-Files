@@ -21,7 +21,6 @@ LOAD_DIRECTION = (0.0, -1.0, 0.0)
 LOAD_SCALE_FACTOR = 0.550
 N_TO_LBS = 0.224808943870961
 
-# Fixed coarse demo sweep (resolution is not adjustable in demo mode)
 DEMO_MESH_SWEEP = [3.00, 2.75, 2.50, 2.25, 2.00]
 MAX_PHYSICAL_FILLET_MM = 26.0
 
@@ -205,7 +204,6 @@ class FEADemoApp:
                     "runtime": results["runtime_seconds"],
                 }
 
-                # Only pass heavy mesh arrays on the very first pass (3.00 mm)
                 first_pass_payload = (
                     (mesh_data["nodes"], mesh_data["elements"], results["fixed_nodes"], results["load_nodes"])
                     if step_idx == 0
@@ -225,7 +223,6 @@ class FEADemoApp:
 
         self._results.append(row)
 
-        # Draw the 3D model ONLY on the first pass (3.00 mm) and keep it static afterward
         if first_pass_payload is not None and not self._model_drawn:
             nodes, elements, fixed_nodes, load_nodes = first_pass_payload
             self.ax_3d.cla()
@@ -283,7 +280,6 @@ class FEADemoApp:
             self.ax_3d.legend(loc="upper right", fontsize=8)
             self._model_drawn = True
 
-        # Update right-side convergence curve on every pass
         self.ax_conv.cla()
         elems = [r["elements"] for r in self._results]
         loads = [r["max_load_lbs"] for r in self._results]
