@@ -1,18 +1,3 @@
-"""
-visualizer_ui.py
-----------------
-Interactive Tkinter + Matplotlib UI for the TMM L-bracket resolution sweep.
-Includes:
-- Input controls for 1 to 3 corner radii (mm) and resolution tier
-  (Low, Medium [default], High, Extra High).
-- Warnings for 0 mm (approaching-zero surrogate as N increases) and large
-  radii (still allowed to run for inaccuracy/ill-conditioning demos).
-- Run and Reset controls, with raw unfiltered outputs plotted directly.
-- Left plot: 1D segment slicing visualization (no fillet-radius labels).
-- Right plot: Max Load (lbf) vs. Resolution (N) with dynamic legend & lines.
-- On-screen output table/log matching terminal output.
-"""
-
 import csv
 import math
 from pathlib import Path
@@ -54,16 +39,12 @@ LARGE_RADIUS_WARN_MM: float = 28.0
 
 
 def _surrogate_for_zero_mm(num_segments: int) -> float:
-    """
-    Returns a near-0 surrogate radius (in mm) that approaches 0 rapidly as
-    segment resolution N increases.
-    """
+
     n_val = max(int(num_segments), 1)
     return max(1e-12, 1e-2 / (n_val ** 2))
 
 
 class TMMInteractiveApp:
-    """Full interactive UI managing inputs, live plots, output log, and sweep execution."""
 
     def __init__(
         self,
