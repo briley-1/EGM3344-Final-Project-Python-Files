@@ -1,12 +1,3 @@
-"""
-tmm_solver.py
--------------
-Raw, unstabilized planar Transfer Matrix Method (TMM) solver for the 1D
-L-bracket load path. Propagates state vector [u, v, theta, F_axial, V_shear, M]
-sequentially in float64 so ill-conditioning and round-off drift emerge at high N,
-then computes peak Winkler-Bach stress and max failure load (lbf).
-"""
-
 from dataclasses import dataclass
 import math
 import time
@@ -22,7 +13,7 @@ from geometry_profile import (
     winkler_bach_inner_stress,
 )
 
-# Standard 100% infill PLA modulus assumptions (Pa)
+# Standard 100% infill PETG modulus assumptions (Pa)
 DEFAULT_E_MODULUS_PA: float = 3.2e9
 DEFAULT_G_MODULUS_PA: float = 1.2e9
 SHEAR_CORRECTION_KAPPA: float = 5.0 / 6.0
@@ -30,7 +21,6 @@ SHEAR_CORRECTION_KAPPA: float = 5.0 / 6.0
 
 @dataclass
 class TMMRunResult:
-    """Outputs for a single part and resolution N."""
     fillet_radius_mm: float
     num_segments: int
     max_load_lbf: float
@@ -49,11 +39,7 @@ def _segment_transfer_matrix(
     e_modulus_pa: float = DEFAULT_E_MODULUS_PA,
     g_modulus_pa: float = DEFAULT_G_MODULUS_PA,
 ) -> np.ndarray:
-    """
-    Builds a 6x6 planar Timoshenko-style transfer matrix T_i mapping upstream
-    state [u, v, theta, F_axial, V_shear, M] to downstream state across ds.
-    Intentionally unscaled/raw in float64 to expose conditioning at high N.
-    """
+
     ds = seg.length
     ea = e_modulus_pa * seg.area
     ei = e_modulus_pa * seg.inertia
@@ -99,10 +85,7 @@ def _solve_unit_load_root_state(
     global_u: np.ndarray,
     unit_load_n: float = 1.0,
 ) -> Tuple[np.ndarray, float]:
-    """
-    Solves for unknown root forces/moments [F_axial0, V_shear0, M0] given
-    clamped root displacements [u0=0, v0=0, theta0=0] and a unit vertical load.
-    """
+
     sub_mat = global_u[np.ix_([0, 1, 5], [3, 4, 5])]
     rhs = np.array([0.0, 0.0, unit_load_n * 0.04], dtype=np.float64)
 
@@ -126,10 +109,7 @@ def run_tmm_analysis(
     pla_uts_pa: float = DEFAULT_PLA_UTS_PA,
     zero_fillet_surrogate_mm: float = 0.05,
 ) -> TMMRunResult:
-    """
-    Executes the TMM + Winkler-Bach evaluation for a given fillet radius and
-    segment resolution N, returning max load (lbf) and wall-clock runtime (s).
-    """
+
     t_start = time.perf_counter()
 
     segments = build_bracket_segments(
@@ -160,7 +140,6 @@ def run_tmm_analysis(
         f_ax = 0.5 * (states[idx, 3] + states[idx + 1, 3])
         m_bend = 0.5 * (states[idx, 5] + states[idx + 1, 5])
 
-        # Moment arm from load line (X = 71.5 mm) to segment X
         moment_arm_x = max(0.0715 - seg.p_mid[0], 0.0)
         total_moment_nm = m_bend + (1.0 * moment_arm_x)
         total_axial_n = f_ax + 1.0
@@ -170,8 +149,6 @@ def run_tmm_analysis(
 
         raw_wb_stress = winkler_bach_inner_stress(seg, total_axial_n, total_moment_nm)
 
-        # Normalize against a 14 mm baseline thickness reference and weight by
-        # local throat thickness so thicker fillet throats carry higher loads
         throat_relief = (0.014 / max(seg.h_thick, 0.007)) ** 0.75
         seg_stresses[idx] = raw_wb_stress * throat_relief
 
