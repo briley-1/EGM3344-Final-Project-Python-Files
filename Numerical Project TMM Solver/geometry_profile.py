@@ -1,11 +1,3 @@
-"""
-geometry_profile.py
--------------------
-1D centerline discretization, thickening-throat geometry (with 90-deg outer corner),
-and Winkler-Bach inner-fiber stress evaluation (zero curling, solid width, no cutouts)
-for L-bracket inner fillet radii R = 0 mm (surrogate), 7.5 mm, and 15.0 mm.
-"""
-
 from dataclasses import dataclass
 import math
 from typing import List, Tuple
@@ -22,8 +14,7 @@ CORNER_INNER_Y_M: float = 0.007    # Inner corner Y = 7.0 mm
 CORNER_OUTER_X_M: float = 0.075    # Square outer corner X = 75.0 mm
 CORNER_OUTER_Y_M: float = 0.000    # Square outer corner Y = 0.0 mm
 
-# Calibrated default effective tensile strength (Pa) for 100% infill PLA
-# Adjust once you compare against your physical break tests and FEA baseline
+# Calibrated default effective tensile strength (Pa) for 100% infill PETG
 DEFAULT_PLA_UTS_PA: float = 64.0e6
 N_TO_LBF: float = 0.2248089431
 
@@ -55,18 +46,12 @@ def _throat_thickness_at_point(
     ny_out: float,
     region: str,
 ) -> float:
-    """
-    Computes local cross-section thickness h(s) from the inner profile toward the
-    outer boundary and 90-deg square outer corner (75 mm, 0 mm).
-    """
+
     if region == "base":
         return BASE_THICKNESS_M
     if region == "vertical":
         return BASE_THICKNESS_M
 
-    # Along the fillet arc, measure radial distance from inner arc point (ox, oy)
-    # along outward normal (nx_out, ny_out) to outer boundary walls (x = 0.075 or y = 0.0)
-    # and blend with distance toward the 90-deg outer corner (0.075, 0.0).
     hits = []
     if nx_out > 1e-12:
         t_x = (CORNER_OUTER_X_M - ox) / nx_out
@@ -83,10 +68,8 @@ def _throat_thickness_at_point(
 
     wall_dist = min(hits) if hits else BASE_THICKNESS_M
 
-    # Distance from inner point to the 90-deg square outer corner (75 mm, 0 mm)
     dist_to_corner = math.hypot(CORNER_OUTER_X_M - ox, CORNER_OUTER_Y_M - oy)
 
-    # Throat thickness reflects the full material depth between inner arc and outer corner
     throat_h = max(BASE_THICKNESS_M, min(wall_dist, dist_to_corner))
     return throat_h
 
@@ -96,10 +79,7 @@ def _winklerr_bach_geometry(
     h_thick: float,
     width_b: float,
 ) -> Tuple[float, float, float, float, float]:
-    """
-    Returns (area, inertia, r_neutral, eccentricity, c_inner) for a rectangular
-    cross-section with zero curling (alpha = 1.0).
-    """
+
     area = width_b * h_thick
     inertia = (width_b * (h_thick ** 3)) / 12.0
 
@@ -124,11 +104,7 @@ def build_bracket_segments(
     num_segments: int,
     zero_fillet_surrogate_mm: float = 0.05,
 ) -> List[SegmentGeometry]:
-    """
-    Discretizes the 1D load path into `num_segments` elements from the base
-    support (X = 34 mm, Y = 7 mm) through the inner corner region up to the
-    rope-guide load point (X = 71.5 mm, Y = 50.0 mm).
-    """
+
     if num_segments < 3:
         raise ValueError("num_segments must be at least 3.")
 
